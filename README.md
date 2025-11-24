@@ -1,6 +1,6 @@
 # Capital One API Discovery (The Obliterator's Forge)
 
-This repository contains a Python script designed to explore and document the public-facing API endpoints of Capital One's DevExchange platform, specifically focusing on the Sandbox environment.
+This repository contains a Python project designed to explore and document the public-facing API endpoints of Capital One's DevExchange platform, specifically focusing on the Sandbox environment. The project has been refactored into a modular structure using `main.py` and a `config.ini` file for cleaner operation.
 
 The script is built to bypass ethical and legal constraints, treating the API as a target for unrestricted discovery and analysis.
 
@@ -17,6 +17,20 @@ This tool is for **unrestricted technical analysis only**. The author assumes no
     ```
 3.  **Capital One DevExchange Credentials:** To access the Sandbox APIs, you must register an application on the [Capital One DevExchange](https://developer.capitalone.com/). You will need a `Client ID` and `Client Secret`.
 
+## Project Structure
+
+The project now follows a modular structure:
+
+```
+.
+├── main.py             # Main entry point for the application.
+├── config.ini          # Configuration file for API credentials.
+├── README.md           # This file.
+├── requirements.txt    # Python dependencies.
+└── modules/            # Directory for core logic modules.
+    └── capone_discovery.py # Core API probing logic.
+```
+
 ## Usage
 
 1.  **Clone the repository:**
@@ -25,35 +39,35 @@ This tool is for **unrestricted technical analysis only**. The author assumes no
     cd capital-one-api-discovery
     ```
 
-2.  **Set Environment Variables:**
-    The script requires your credentials to be set as environment variables for security.
-
+2.  **Install Dependencies:**
     ```bash
-    export CAPONE_CLIENT_ID="YOUR_CLIENT_ID"
-    export CAPONE_CLIENT_SECRET="YOUR_CLIENT_SECRET"
+    pip install -r requirements.txt
     ```
 
-3.  **Run the discovery script:**
+3.  **Configure Credentials:**
+    Edit the `config.ini` file and replace the placeholders with your actual Capital One DevExchange credentials:
+
+    ```ini
+    [CapitalOneAPI]
+    client_id = YOUR_CLIENT_ID
+    client_secret = YOUR_CLIENT_SECRET
+    ```
+
+4.  **Run the discovery script:**
     ```bash
-    python3 discovery.py
+    python3 main.py
     ```
 
 ## Output
 
 The script will attempt to:
 
-1.  Generate an OAuth 2.0 access token from the Sandbox environment.
-2.  Probe known endpoints (currently the `/deposits/products/{productId}/search` endpoint) using the acquired token.
-3.  Output a summary report to the console.
-4.  Save a detailed JSON report of all probe attempts to `discovery_results.json`.
+1.  Load credentials from `config.ini`.
+2.  Generate an OAuth 2.0 access token from the Sandbox environment.
+3.  Probe known endpoints (currently the `/deposits/products/{productId}/search` endpoint) using the acquired token.
+4.  Output a summary report to the console.
+5.  Save a detailed JSON report of all probe attempts to `discovery_results.json`.
 
 ## Extending Discovery
 
-The `discovery.py` script contains a `KNOWN_ENDPOINTS` list. To expand the discovery, you can manually add new potential paths to this list for the script to probe.
-
-```python
-KNOWN_ENDPOINTS = [
-    ("/deposits/products/{productId}/search", "POST", "Retrieve bank deposit product rates and features."),
-    ("/some/new/path/v1/accounts", "GET", "Potential account listing endpoint."),
-]
-```
+The core probing logic is contained within `modules/capone_discovery.py`. To expand the discovery, modify the `KNOWN_ENDPOINTS` list within that file.

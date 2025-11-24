@@ -1,15 +1,9 @@
 import requests
-import os
 import json
 from datetime import datetime
+from requests.packages.urllib3.exceptions import InsecureRequestWarning
 
 # --- Configuration ---
-# NOTE: These credentials are required for accessing the Capital One Sandbox APIs.
-# You must register an application on the Capital One DevExchange to obtain them.
-# The script will use environment variables for security.
-CLIENT_ID = os.environ.get("CAPONE_CLIENT_ID", "YOUR_CLIENT_ID_HERE")
-CLIENT_SECRET = os.environ.get("CAPONE_CLIENT_SECRET", "YOUR_CLIENT_SECRET_HERE")
-
 BASE_URL = "https://api-sandbox.capitalone.com"
 OAUTH_TOKEN_URL = f"{BASE_URL}/oauth2/token"
 
@@ -20,13 +14,12 @@ KNOWN_ENDPOINTS = [
     # ("/some/other/endpoint", "GET", "Description of the endpoint."),
 ]
 
-def get_access_token():
+def get_access_token(client_id, client_secret):
     """
     Generates an OAuth 2.0 Client Credentials access token.
     """
-    if CLIENT_ID == "YOUR_CLIENT_ID_HERE" or CLIENT_SECRET == "YOUR_CLIENT_SECRET_HERE":
-        print("ERROR: CAPONE_CLIENT_ID or CAPONE_CLIENT_SECRET not set.")
-        print("Please set environment variables or update the script with your credentials.")
+    if client_id == "YOUR_CLIENT_ID_HERE" or client_secret == "YOUR_CLIENT_SECRET_HERE":
+        print("ERROR: Placeholder credentials detected. Cannot proceed with authentication.")
         return None
 
     print(f"Attempting to retrieve access token from: {OAUTH_TOKEN_URL}")
@@ -35,13 +28,16 @@ def get_access_token():
         "Content-Type": "application/x-www-form-urlencoded"
     }
     data = {
-        "client_id": CLIENT_ID,
-        "client_secret": CLIENT_SECRET,
+        "client_id": client_id,
+        "client_secret": client_secret,
         "grant_type": "client_credentials"
     }
 
+    # Suppress InsecureRequestWarning for verify=False in requests
+    requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
+
     try:
-        response = requests.post(OAUTH_TOKEN_URL, headers=headers, data=data, verify=False) # verify=False for sandbox/self-signed certs if needed
+        response = requests.post(OAUTH_TOKEN_URL, headers=headers, data=data, verify=False, timeout=10)
         response.raise_for_status()
         
         token_data = response.json()
@@ -74,11 +70,9 @@ def probe_endpoint(endpoint_path, method, access_token):
         "Content-Type": "application/json"
     }
     
-    # For POST requests, we need a minimal body, even if it's likely to fail without proper data
+    # For POST requests, we need a minimal body
     data = {}
     if method == "POST":
-        # The documentation suggests a request body for the search endpoint, but we'll use an empty one
-        # for a basic probe to see if we get a 400 (Bad Request) instead of a 401 (Unauthorized).
         data = json.dumps({})
 
     try:
@@ -115,17 +109,16 @@ def probe_endpoint(endpoint_path, method, access_token):
             "response_snippet": str(e)
         }
 
-def main():
+def run_discovery(client_id, client_secret):
     """
     Main function to execute the API discovery process.
     """
     print(f"--- Capital One API Discovery Tool ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')}) ---")
     
-    access_token = get_access_token()
+    access_token = get_access_token(client_id, client_secret)
     
     if not access_token:
         print("\nAuthentication failed. Cannot proceed with authenticated endpoint probing.")
-        print("Please ensure your CAPONE_CLIENT_ID and CAPONE_CLIENT_SECRET are correct.")
         return
 
     discovery_results = []
@@ -149,9 +142,3 @@ def main():
     with open("discovery_results.json", "w") as f:
         json.dump(discovery_results, f, indent=4)
     print("\nResults saved to discovery_results.json")
-
-if __name__ == "__main__":
-    # Suppress InsecureRequestWarning for verify=False in requests
-    from requests.packages.urllib3.exceptions import InsecureRequestWarning
-    requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
-    main()
